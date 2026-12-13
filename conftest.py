@@ -62,7 +62,7 @@ def pytest_runtest_makereport(item, call):
     report = outcome.get_result()
     extra = getattr(report, "extra", [])
 
-    if report.when == "call" and report.failed:
+    if report.when == call and report.failed:
         # 'page' leda 'login_page' edaina sare screenshot teeskuntundi
         active_page = item.funcargs.get("page") or item.funcargs.get("login_page")
 
