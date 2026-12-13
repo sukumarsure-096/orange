@@ -20,7 +20,7 @@ def test_add_page_error_messages(page):
     ap = AdminPage(page)
     ap.admin_page()
     ap.click_add_button()
-    ap.click_save_button1()
+    ap.click_save_button()
     expect(ap.error_user_role).to_be_visible(timeout=10000)
     expect(ap.error_employee).to_be_visible(timeout=10000)
     expect(ap.error_status).to_be_visible(timeout=10000)
