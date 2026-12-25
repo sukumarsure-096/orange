@@ -1,0 +1,42 @@
+name : Playwright Test CI
+
+on :
+  push:
+    branches : [ "main" ]
+  pull_request:
+    branches : [ "main" ]
+  workflow_dispatch:
+  schedule :
+    - cron: '0 20 * * 1' # 1 refers to day(monday) 20 refers to time in ist
+      timezone : 'Asia/Kolkata'
+
+jobs:
+  test:
+    runs-on : ubuntu-24.04
+    steps:
+    - name : Checkout Code
+      uses : actions/checkout@v7
+    
+    - name : Set up Python
+      uses : actions/setup-python@v7
+      with:
+        python-version : '3.12'
+
+    - name : Install Dependencies
+      run : |
+          python -m  pip install --upgrade pip
+          pip install -r requirements.txt --no-cache-dir
+
+    - name : Install Playwright
+      run : python -m playwright install --with-deps
+
+    - name : Run Tests
+      run : |
+          pytest Tests/ --browser chromium --browser firefox -n 2 --screenshot only-on-failure --html=report.html --self-contained-html --dist loadfile
+    
+    - name: Upload Test Report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: playwright-pytest-report
+        path: report.html

@@ -1,95 +1,69 @@
-name : Playwright Test CI
-
-on :
-  push:
-    branches : [ "main" ]
-  pull_request:
-    branches : [ "main" ]
-  workflow_dispatch:
-  schedule :
-    - cron: '0 20 * * 1' # 1 refers to day(monday) 20 refers to time in ist
-      timezone : 'Asia/Kolkata'
-
-jobs:
-  test:
-    runs-on : ubuntu-24.04
-    steps:
-    - name : Checkout Code
-      uses : actions/checkout@v7
-    
-    - name : Set up Python
-      uses : actions/setup-python@v7
-      with:
-        python-version : '3.12'
-
-    - name : Install Dependencies
-      run : |
-          python -m  pip install --upgrade pip
-          pip install -r requirements.txt --no-cache-dir
-
-    - name : Install Playwright
-      run : python -m playwright install --with-deps
-
-    - name : Run Tests
-      run : |
-          pytest Tests/ --browser chromium --browser firefox -n 2 --screenshot only-on-failure --html=report.html --self-contained-html --dist loadfile
-    
-    - name: Upload Test Report
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: playwright-pytest-report
-        path: report.html
-
-name: Playwright Automation
+name: Playwright Test CI
 
 on:
   push:
-    branches: [ main ]
-  # GitHub UI lo manual button & checkbox ravadaniki idhi mandatory
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
-    inputs:
-      rerun_failed_only:
-        description: 'Run only failed tests from last run (--lf)'
-        type: boolean
-        default: false
+  schedule:
+    - cron: '0 14 * * 1' # 1 refers to day(monday) 20 refers to time in ist
+      timezone : 'Asia/Kolkata'
+  inputs:
+    rerun_failed_only:
+      description: 'Run only failed tests from last run (--lf)'
+      type: boolean
+      default: false
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: |
-          pip install pytest pytest-playwright
-          playwright install --with-deps chromium
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt --no-cache-dir
 
-      # 1. Previous run lo fail aina tests list (.pytest_cache) ni restore cheyadam
+      - name: Install Playwright
+        run: python -m playwright install --with-deps
+
+      # 1. Tests run avvakamundu previous failed tests cache restore cheyali
       - name: Restore pytest cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v7
         with:
           path: .pytest_cache
           key: pytest-cache-${{ github.ref_name }}
 
-      # 2. Checkbox tick chesthe '--lf' run avuthundi, lekapothe anni tests run avuthai
+      # 2. Mee original command + '--lf' logic okate step lo
       - name: Run Playwright Tests
         run: |
           if [ "${{ github.event.inputs.rerun_failed_only }}" == "true" ]; then
-            pytest test_folder -s -v --browser chromium --lf
+            echo "Running ONLY failed tests..."
+            pytest Tests/ --browser chromium --browser firefox -n 2 --screenshot only-on-failure --html=report.html --self-contained-html --dist loadfile --lf
           else
-            pytest test_folder -s -v --browser chromium
+            echo "Running ALL tests..."
+            pytest Tests/ --browser chromium --browser firefox -n 2 --screenshot only-on-failure --html=report.html --self-contained-html --dist loadfile
           fi
 
-      # 3. Fail aina tests list ni save cheyadam (if: always() pettadam chala important)
+      # 3. Fail aina tests list ni save cheyadam
       - name: Save pytest cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v7
         with:
           path: .pytest_cache
           key: pytest-cache-${{ github.ref_name }}-${{ github.run_id }}
+
+      - name: Upload Test Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-pytest-report
+          path: report.html
