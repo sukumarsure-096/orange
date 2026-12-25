@@ -5,15 +5,15 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-  workflow_dispatch:
   schedule:
     - cron: '0 14 * * 1' # 1 refers to day(monday) 20 refers to time in ist
       timezone : 'Asia/Kolkata'
-  inputs:
-    rerun_failed_only:
-      description: 'Run only failed tests from last run (--lf)'
-      type: boolean
-      default: false
+  workflow_dispatch:
+    inputs:
+        rerun_failed_only:
+          description: 'Run only failed tests from last run (--lf)'
+          type: boolean
+          default: false
 
 jobs:
   test:
