@@ -7,7 +7,7 @@ on :
     branches : [ "main" ]
   workflow_dispatch:
   schedule :
-    - cron: '0 20 * * 1' # 1 refers to day(monday)
+    - cron: '0 20 * * 1' # 1 refers to day(monday) 20 refers to time in ist
       timezone : 'Asia/Kolkata'
 
 jobs:
@@ -40,3 +40,56 @@ jobs:
       with:
         name: playwright-pytest-report
         path: report.html
+
+name: Playwright Automation
+
+on:
+  push:
+    branches: [ main ]
+  # GitHub UI lo manual button & checkbox ravadaniki idhi mandatory
+  workflow_dispatch:
+    inputs:
+      rerun_failed_only:
+        description: 'Run only failed tests from last run (--lf)'
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pytest pytest-playwright
+          playwright install --with-deps chromium
+
+      # 1. Previous run lo fail aina tests list (.pytest_cache) ni restore cheyadam
+      - name: Restore pytest cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .pytest_cache
+          key: pytest-cache-${{ github.ref_name }}
+
+      # 2. Checkbox tick chesthe '--lf' run avuthundi, lekapothe anni tests run avuthai
+      - name: Run Playwright Tests
+        run: |
+          if [ "${{ github.event.inputs.rerun_failed_only }}" == "true" ]; then
+            pytest test_folder -s -v --browser chromium --lf
+          else
+            pytest test_folder -s -v --browser chromium
+          fi
+
+      # 3. Fail aina tests list ni save cheyadam (if: always() pettadam chala important)
+      - name: Save pytest cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .pytest_cache
+          key: pytest-cache-${{ github.ref_name }}-${{ github.run_id }}
